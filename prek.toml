@@ -119,6 +119,14 @@ hooks = [
 repo = "local"
 hooks = [
   {
+    id = "uv-audit",
+    name = "uv audit",
+    entry = "uv audit --locked",
+    language = "system",
+    pass_filenames = false,
+    always_run = true
+  },
+  {
     id = "ty",
     name = "ty",
     entry = "uv run --with ty==0.0.69 ty check",
