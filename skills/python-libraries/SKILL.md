@@ -145,7 +145,7 @@ less to maintain and less to get wrong than reinventing a solved problem.
   | Value | stdlib `json` | `pydantic_core` |
   | --- | --- | --- |
   | `NaN` / `Infinity` | writes and reads the literals | writes them too unless `inf_nan_mode="null"`; `from_json` reads them unless `allow_inf_nan=False` |
-  | integer outside 64-bit range | exact, both ways | exact, both ways |
+  | integer outside 64-bit range | exact; past 4,300 digits `loads` raises unless `sys.set_int_max_str_digits` lifts the limit | exact; past 4,300 digits `from_json` raises `ValueError`, with no way to lift the limit |
   | scalar non-`str` dict key | coerces (`1` → `"1"`, `None` → `"null"`) | coerces, but `None` → `"None"` |
   | `Decimal` | `TypeError` | `"1.50"` string |
   | `bytes` | `TypeError` | utf-8 decoded string; invalid utf-8 raises |
