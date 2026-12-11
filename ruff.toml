@@ -88,7 +88,6 @@ ban-relative-imports = "all"
 [lint.flake8-tidy-imports.banned-api]
 "typing.cast".msg = "Type casts are not allowed"
 "httpx".msg = "httpx is unmaintained; use httpx2"
-"orjson".msg = "Use pydantic_core.to_json/from_json, not orjson"
 
 [lint.isort]
 case-sensitive = false

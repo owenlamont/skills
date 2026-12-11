@@ -1310,7 +1310,7 @@ def dupes(
     if cross_repo_only:
         report["groups"] = [g for g in report["groups"] if g["cross_repo"]]
     if as_json:
-        sys.stdout.buffer.write(to_json(report, indent=2, inf_nan_mode="null"))
+        sys.stdout.buffer.write(to_json(report, indent=2))
         return
     _print_report(report)
 

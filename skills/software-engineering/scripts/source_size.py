@@ -19,7 +19,7 @@ import tempfile
 from typing import Annotated, Any, Final
 
 from git import InvalidGitRepositoryError, NoSuchPathError, Repo
-from pydantic_core import to_json, to_jsonable_python
+from pydantic_core import to_json
 import typer
 
 
@@ -369,20 +369,6 @@ def print_diff_text(diff_report: dict[str, Any], git_ref: str, top_n: int) -> No
         )
 
 
-def _sorted_keys(value: Any) -> Any:
-    if isinstance(value, dict):
-        return {key: _sorted_keys(value[key]) for key in sorted(value)}
-    if isinstance(value, list):
-        return [_sorted_keys(item) for item in value]
-    return value
-
-
-def _to_sorted_json(value: Any) -> str:
-    """Indented JSON with every dict's keys sorted; `to_json` has no such option."""
-    plain = to_jsonable_python(value, inf_nan_mode="null")
-    return to_json(_sorted_keys(plain), indent=2, inf_nan_mode="null").decode()
-
-
 @app.command()
 def main(
     roots: Annotated[
@@ -434,7 +420,7 @@ def main(
 
     if compare_to is None:
         if as_json:
-            print(_to_sorted_json(report))
+            print(to_json(report, indent=2).decode())
         else:
             print_text(report, top)
         return 0
@@ -466,7 +452,7 @@ def main(
         "delta": diff_report,
     }
     if as_json:
-        print(_to_sorted_json(comparison))
+        print(to_json(comparison, indent=2).decode())
     else:
         print_text(report, top)
         print()

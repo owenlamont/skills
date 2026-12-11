@@ -113,47 +113,25 @@ less to maintain and less to get wrong than reinventing a solved problem.
 
 - Use `pydantic_core.to_json` / `from_json` over the standard library `json` — faster,
   returns `bytes`, and already installed wherever Pydantic is. Declare `pydantic-core`
-  directly when code imports it. Never `orjson`: a banned dependency here.
-- **Always pass the parity kwargs**, since the defaults write and read non-standard JSON:
-  `to_json(value, inf_nan_mode="null")` and `from_json(raw, allow_inf_nan=False)`.
-  `indent=2` gives the stdlib's 2-space layout; the compact default has no spaces after
-  `,` and `:`.
-- **No `sort_keys`.** Sort first, with one helper per package; `to_jsonable_python`
-  reduces dataclasses, enums and tuples to plain types so the sort reaches dicts nested
-  inside them:
-
-  ```python
-  def _sorted_keys(value: Any) -> Any:
-      if isinstance(value, dict):
-          return {key: _sorted_keys(value[key]) for key in sorted(value)}
-      if isinstance(value, list):
-          return [_sorted_keys(item) for item in value]
-      return value
-
-
-  to_json(_sorted_keys(to_jsonable_python(v, inf_nan_mode="null")), indent=2, inf_nan_mode="null")
-  ```
-
-- **A decode error is a plain `ValueError`** — no `.msg`, `.pos` or `.doc`, and no
-  `json.JSONDecodeError` to catch. Keep the `try` body to the `from_json` call alone so
-  the `except ValueError` cannot swallow another one. An encode error is
-  `PydanticSerializationError`, also a `ValueError`, not a `TypeError`.
-- **Reach back for stdlib `json` only to keep a behaviour `pydantic_core` lacks**, and
-  name it in a comment at the call site. A standalone script or a small payload doesn't
-  qualify. Measured on pydantic_core 2.50.5 — re-check on a major bump:
+  directly when code imports it.
+- `to_json` has no `sort_keys`; sort the dict first where key order matters.
+- A decode error is a plain `ValueError`, with no `.msg`, `.pos` or `.doc`. Keep the
+  `try` body to the `from_json` call so the `except` catches nothing else.
+- **`NaN` and `Infinity` are bad data.** The default writes the non-standard literals
+  and reads them back, as stdlib `json` does; clean the data rather than configuring
+  around it.
+- Measured on pydantic_core 2.50.5 against stdlib `json` — re-check on a major bump:
 
   | Value | stdlib `json` | `pydantic_core` |
   | --- | --- | --- |
-  | `NaN` / `Infinity` | writes and reads the literals | writes them too unless `inf_nan_mode="null"`; `from_json` reads them unless `allow_inf_nan=False` |
   | integer outside 64-bit range | exact; past 4,300 digits `loads` raises unless `sys.set_int_max_str_digits` lifts the limit | exact; past 4,300 digits `from_json` raises `ValueError`, with no way to lift the limit |
-  | scalar non-`str` dict key | coerces (`1` → `"1"`, `None` → `"null"`) | coerces, but `None` → `"None"` |
+  | `None` as a dict key | `"null"` | `"None"` |
   | `Decimal` | `TypeError` | `"1.50"` string |
   | `bytes` | `TypeError` | utf-8 decoded string; invalid utf-8 raises |
-  | tz-aware UTC `datetime` | `TypeError` | `"…T03:04:05Z"` (not `+00:00`) |
+  | tz-aware UTC `datetime` | `TypeError` | `"…T03:04:05Z"` |
 
-  The `Z` suffix, the `"None"` key and the silent `Decimal` and `bytes` coercions are
-  the ones that change output without an error: check any serialised value that is
-  hashed, string-compared or read by a non-Python consumer.
+  Check any serialised value that is hashed, string-compared or read by a non-Python
+  consumer against the `None` key and `Z` suffix rows.
 - When a Pydantic model is involved, skip the intermediate dict: parse with
   `Model.model_validate_json(raw)` (`str`, `bytes` or `bytearray`) and serialise with
   `model.model_dump_json()`, which returns `str` — `.encode()` it where bytes are needed.

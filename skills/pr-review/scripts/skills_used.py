@@ -54,11 +54,6 @@ import typer
 import yaml12
 
 
-def _loads(raw: str | bytes) -> Any:
-    """Parse JSON, raising `ValueError` on malformed input or a `NaN` literal."""
-    return from_json(raw, allow_inf_nan=False)
-
-
 CATALOGUE: Final = "owenlamont/skills"
 UNVERSIONED: Final = "unversioned"
 UNKNOWN_SOURCE: Final = "unknown source"
@@ -170,7 +165,7 @@ def _frontmatter_repo(directory: str) -> str | None:
 def _hook_stamps(attachment: Mapping[str, Any]) -> Iterator[re.Match[str]]:
     stdout = str(attachment.get("stdout") or "")
     try:
-        output = _loads(stdout)
+        output = from_json(stdout)
     except ValueError:
         return iter(())
     hook = output.get("hookSpecificOutput") if isinstance(output, dict) else None
@@ -242,7 +237,7 @@ def _codex_output_texts(payload: Mapping[str, Any]) -> Iterator[str]:
         if not line.lstrip().startswith("{"):
             continue
         try:
-            chunk = _loads(line)
+            chunk = from_json(line)
         except ValueError:
             continue
         if isinstance(chunk, dict) and isinstance(chunk.get("output"), str):
@@ -316,7 +311,7 @@ def _harness_from_environment() -> Harness:
 def _content_blocks(lines: Iterable[bytes]) -> Iterator[Mapping[str, Any]]:
     for line in lines:
         try:
-            row = _loads(line)
+            row = from_json(line)
         except ValueError:
             continue
         message = row.get("message") if isinstance(row, dict) else None
@@ -405,7 +400,7 @@ def _rows(path: Path) -> Iterator[dict[str, Any]]:
     with path.open("rb") as lines:
         for line in lines:
             try:
-                row = _loads(line)
+                row = from_json(line)
             except ValueError:
                 continue
             if isinstance(row, dict):

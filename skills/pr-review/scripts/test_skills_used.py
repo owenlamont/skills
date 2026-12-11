@@ -58,9 +58,7 @@ def transcript(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[...,
     def write(relative: str, *rows: Row) -> Path:
         path = projects / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(
-            b"".join(to_json(row, inf_nan_mode="null") + b"\n" for row in rows)
-        )
+        path.write_bytes(b"".join(to_json(row) + b"\n" for row in rows))
         return path
 
     return write

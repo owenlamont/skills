@@ -748,7 +748,7 @@ def main(
     """
     report = build_report(_read_input(path))
     if json_output:
-        typer.echo(to_json(asdict(report), indent=2, inf_nan_mode="null").decode())
+        typer.echo(to_json(asdict(report), indent=2).decode())
     else:
         typer.echo(_format_report(report))
     if strict and report.warnings:
