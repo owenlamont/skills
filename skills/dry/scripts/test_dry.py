@@ -3,8 +3,8 @@
 # requires-python = ">=3.14,<3.15"
 # dependencies = [
 #     "datasketch>=1.6.5",
-#     "orjson>=3.12.0",
 #     "packaging>=26.0",
+#     "pydantic-core>=2.50.5",
 #     "pytest>=9.0.0",
 #     "rapidfuzz>=3.14.1",
 #     "tree-sitter>=0.26.0",

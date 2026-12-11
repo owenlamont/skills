@@ -111,25 +111,49 @@ less to maintain and less to get wrong than reinventing a solved problem.
 
 ## JSON
 
-- Use `orjson` over the standard library `json` for serialising and deserialising — it is
-  faster and better-behaved.
-- **Reach back for stdlib `json` only to keep a lenience `orjson` doesn't have**, and
-  name the behaviour you are depending on in a comment at the call site. Nothing about
-  the *shape* of the code qualifies: a standalone script carrying no other dependency
-  doesn't, and neither does a payload being small. Of the differences below, only the
-  two in bold qualify (measured on orjson 3.12 — re-check on a major bump):
+- Use `pydantic_core.to_json` / `from_json` over the standard library `json` — faster,
+  returns `bytes`, and already installed wherever Pydantic is. Declare `pydantic-core`
+  directly when code imports it. Never `orjson`: a banned dependency here.
+- **Always pass the parity kwargs**, since the defaults write and read non-standard JSON:
+  `to_json(value, inf_nan_mode="null")` and `from_json(raw, allow_inf_nan=False)`.
+  `indent=2` gives the stdlib's 2-space layout; the compact default has no spaces after
+  `,` and `:`.
+- **No `sort_keys`.** Sort first, with one helper per package; `to_jsonable_python`
+  reduces dataclasses, enums and tuples to plain types so the sort reaches dicts nested
+  inside them:
 
-  | Value | stdlib `json` | `orjson` |
+  ```python
+  def _sorted_keys(value: object) -> object:
+      if isinstance(value, dict):
+          return {key: _sorted_keys(value[key]) for key in sorted(value)}
+      if isinstance(value, list):
+          return [_sorted_keys(item) for item in value]
+      return value
+
+
+  to_json(_sorted_keys(to_jsonable_python(v, inf_nan_mode="null")), indent=2, inf_nan_mode="null")
+  ```
+
+- **A decode error is a plain `ValueError`** — no `.msg`, `.pos` or `.doc`, and no
+  `json.JSONDecodeError` to catch. Keep the `try` body to the `from_json` call alone so
+  the `except ValueError` cannot swallow another one. An encode error is
+  `PydanticSerializationError`, also a `ValueError`, not a `TypeError`.
+- **Reach back for stdlib `json` only to keep a behaviour `pydantic_core` lacks**, and
+  name it in a comment at the call site. A standalone script or a small payload doesn't
+  qualify. Measured on pydantic_core 2.50.5 — re-check on a major bump:
+
+  | Value | stdlib `json` | `pydantic_core` |
   | --- | --- | --- |
-  | `NaN` / `Infinity` | writes and reads the non-standard literals | **`dumps` writes `null`**; `loads` rejects the literals |
-  | integer outside 64-bit range | exact, both ways | `dumps` raises `TypeError`; **`loads` returns a float** |
-  | scalar non-`str` dict key (`int`, `float`, `bool`, `None`) | coerces it (`1` → `"1"`, `None` → `"null"`) | raises `TypeError` unless `OPT_NON_STR_KEYS` |
+  | `NaN` / `Infinity` | writes and reads the literals | writes them too unless `inf_nan_mode="null"`; `from_json` reads them unless `allow_inf_nan=False` |
+  | integer outside 64-bit range | exact, both ways | exact, both ways |
+  | scalar non-`str` dict key | coerces (`1` → `"1"`, `None` → `"null"`) | coerces, but `None` → `"None"` |
+  | `Decimal` | `TypeError` | `"1.50"` string |
+  | `bytes` | `TypeError` | utf-8 decoded string; invalid utf-8 raises |
+  | tz-aware UTC `datetime` | `TypeError` | `"…T03:04:05Z"` (not `+00:00`) |
 
-  The two in bold fail **silently**, which earns them a carve-out: a `NaN` becomes
-  indistinguishable from a real null, and a large id loses its low digits. A
-  `TypeError` announces itself, so fix the data at the call site — stringify the keys,
-  or carry the big integer as a string — rather than swapping library for the whole
-  payload.
+  The `Z` suffix, the `"None"` key and the silent `Decimal` and `bytes` coercions are
+  the ones that change output without an error: check any serialised value that is
+  hashed, string-compared or read by a non-Python consumer.
 - When a Pydantic model is involved, skip the intermediate dict: parse with
   `Model.model_validate_json(raw)` (`str`, `bytes` or `bytearray`) and serialise with
   `model.model_dump_json()`, which returns `str` — `.encode()` it where bytes are needed.

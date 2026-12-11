@@ -261,7 +261,7 @@ def _block(floor: str, *dependencies: str) -> str:
         ),
         pytest.param(
             ">=3.15",
-            ("tree-sitter-bash>=0.25", "orjson"),
+            ("tree-sitter-bash>=0.25", "pydantic-core"),
             None,
             id="a package that only shares the straggler's prefix",
         ),
@@ -273,7 +273,7 @@ def _block(floor: str, *dependencies: str) -> str:
         ),
         pytest.param(
             ">=3.14,<3.15",
-            ("orjson",),
+            ("pydantic-core",),
             "declares >=3.14,<3.15; the project floor is >=3.15",
             id="held back with no straggler",
         ),

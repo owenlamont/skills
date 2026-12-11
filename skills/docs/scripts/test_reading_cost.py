@@ -4,7 +4,7 @@
 # dependencies = [
 #     "markdown-it-py>=4.2.0",
 #     "mdit-py-plugins>=0.6.1",
-#     "orjson>=3.12.0",
+#     "pydantic-core>=2.50.5",
 #     "pytest>=9.0.0",
 #     "textstat>=0.7.13",
 #     "typer>=0.26.7",

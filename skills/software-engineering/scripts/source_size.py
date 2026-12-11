@@ -3,7 +3,7 @@
 # requires-python = ">=3.15"
 # dependencies = [
 #     "gitpython>=3.1.50",
-#     "orjson>=3.12.0",
+#     "pydantic-core>=2.50.5",
 #     "typer>=0.26.7",
 # ]
 #
@@ -19,7 +19,7 @@ import tempfile
 from typing import Annotated, Any, Final
 
 from git import InvalidGitRepositoryError, NoSuchPathError, Repo
-import orjson
+from pydantic_core import to_json, to_jsonable_python
 import typer
 
 
@@ -369,6 +369,20 @@ def print_diff_text(diff_report: dict[str, Any], git_ref: str, top_n: int) -> No
         )
 
 
+def _sorted_keys(value: object) -> object:
+    if isinstance(value, dict):
+        return {key: _sorted_keys(value[key]) for key in sorted(value)}
+    if isinstance(value, list):
+        return [_sorted_keys(item) for item in value]
+    return value
+
+
+def _to_sorted_json(value: object) -> str:
+    """Indented JSON with every dict's keys sorted; `to_json` has no such option."""
+    plain = to_jsonable_python(value, inf_nan_mode="null")
+    return to_json(_sorted_keys(plain), indent=2, inf_nan_mode="null").decode()
+
+
 @app.command()
 def main(
     roots: Annotated[
@@ -420,11 +434,7 @@ def main(
 
     if compare_to is None:
         if as_json:
-            print(
-                orjson.dumps(
-                    report, option=orjson.OPT_INDENT_2 | orjson.OPT_SORT_KEYS
-                ).decode()
-            )
+            print(_to_sorted_json(report))
         else:
             print_text(report, top)
         return 0
@@ -456,11 +466,7 @@ def main(
         "delta": diff_report,
     }
     if as_json:
-        print(
-            orjson.dumps(
-                comparison, option=orjson.OPT_INDENT_2 | orjson.OPT_SORT_KEYS
-            ).decode()
-        )
+        print(_to_sorted_json(comparison))
     else:
         print_text(report, top)
         print()
