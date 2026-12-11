@@ -3,8 +3,8 @@
 # requires-python = ">=3.14,<3.15"
 # dependencies = [
 #     "datasketch>=1.6.5",
-#     "orjson>=3.12.0",
 #     "packaging>=26.0",
+#     "pydantic-core>=2.50.5",
 #     "rapidfuzz>=3.14.1",
 #     "tree-sitter>=0.26.0",
 #     "tree-sitter-javascript>=0.25.0",
@@ -52,9 +52,9 @@ import tomllib
 from typing import Annotated, Any, Final, TypedDict
 
 from datasketch import MinHash, MinHashLSH
-import orjson
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
+from pydantic_core import to_json
 from rapidfuzz.distance import Indel
 from tree_sitter import Language, Node, Parser
 import tree_sitter_javascript
@@ -1310,7 +1310,7 @@ def dupes(
     if cross_repo_only:
         report["groups"] = [g for g in report["groups"] if g["cross_repo"]]
     if as_json:
-        sys.stdout.buffer.write(orjson.dumps(report, option=orjson.OPT_INDENT_2))
+        sys.stdout.buffer.write(to_json(report, indent=2))
         return
     _print_report(report)
 

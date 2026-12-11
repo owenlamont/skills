@@ -111,25 +111,27 @@ less to maintain and less to get wrong than reinventing a solved problem.
 
 ## JSON
 
-- Use `orjson` over the standard library `json` for serialising and deserialising — it is
-  faster and better-behaved.
-- **Reach back for stdlib `json` only to keep a lenience `orjson` doesn't have**, and
-  name the behaviour you are depending on in a comment at the call site. Nothing about
-  the *shape* of the code qualifies: a standalone script carrying no other dependency
-  doesn't, and neither does a payload being small. Of the differences below, only the
-  two in bold qualify (measured on orjson 3.12 — re-check on a major bump):
+- Use `pydantic_core.to_json` / `from_json` over the standard library `json` — faster,
+  returns `bytes`, and already installed wherever Pydantic is. Declare `pydantic-core`
+  directly when code imports it.
+- `to_json` has no `sort_keys`; sort the dict first where key order matters.
+- A decode error is a plain `ValueError`, with no `.msg`, `.pos` or `.doc`. Keep the
+  `try` body to the `from_json` call so the `except` catches nothing else.
+- **`NaN` and `Infinity` are bad data.** The default writes the non-standard literals
+  and reads them back, as stdlib `json` does; clean the data rather than configuring
+  around it.
+- Measured on pydantic_core 2.50.5 against stdlib `json` — re-check on a major bump:
 
-  | Value | stdlib `json` | `orjson` |
+  | Value | stdlib `json` | `pydantic_core` |
   | --- | --- | --- |
-  | `NaN` / `Infinity` | writes and reads the non-standard literals | **`dumps` writes `null`**; `loads` rejects the literals |
-  | integer outside 64-bit range | exact, both ways | `dumps` raises `TypeError`; **`loads` returns a float** |
-  | scalar non-`str` dict key (`int`, `float`, `bool`, `None`) | coerces it (`1` → `"1"`, `None` → `"null"`) | raises `TypeError` unless `OPT_NON_STR_KEYS` |
+  | integer outside 64-bit range | exact; past 4,300 digits `loads` raises unless `sys.set_int_max_str_digits` lifts the limit | exact; past 4,300 digits `from_json` raises `ValueError`, with no way to lift the limit |
+  | `None` as a dict key | `"null"` | `"None"` |
+  | `Decimal` | `TypeError` | `"1.50"` string |
+  | `bytes` | `TypeError` | utf-8 decoded string; invalid utf-8 raises |
+  | tz-aware UTC `datetime` | `TypeError` | `"…T03:04:05Z"` |
 
-  The two in bold fail **silently**, which earns them a carve-out: a `NaN` becomes
-  indistinguishable from a real null, and a large id loses its low digits. A
-  `TypeError` announces itself, so fix the data at the call site — stringify the keys,
-  or carry the big integer as a string — rather than swapping library for the whole
-  payload.
+  Check any serialised value that is hashed, string-compared or read by a non-Python
+  consumer against the `None` key and `Z` suffix rows.
 - When a Pydantic model is involved, skip the intermediate dict: parse with
   `Model.model_validate_json(raw)` (`str`, `bytes` or `bytearray`) and serialise with
   `model.model_dump_json()`, which returns `str` — `.encode()` it where bytes are needed.

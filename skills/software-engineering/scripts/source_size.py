@@ -3,7 +3,7 @@
 # requires-python = ">=3.15"
 # dependencies = [
 #     "gitpython>=3.1.50",
-#     "orjson>=3.12.0",
+#     "pydantic-core>=2.50.5",
 #     "typer>=0.26.7",
 # ]
 #
@@ -19,7 +19,7 @@ import tempfile
 from typing import Annotated, Any, Final
 
 from git import InvalidGitRepositoryError, NoSuchPathError, Repo
-import orjson
+from pydantic_core import to_json
 import typer
 
 
@@ -420,11 +420,7 @@ def main(
 
     if compare_to is None:
         if as_json:
-            print(
-                orjson.dumps(
-                    report, option=orjson.OPT_INDENT_2 | orjson.OPT_SORT_KEYS
-                ).decode()
-            )
+            print(to_json(report, indent=2).decode())
         else:
             print_text(report, top)
         return 0
@@ -456,11 +452,7 @@ def main(
         "delta": diff_report,
     }
     if as_json:
-        print(
-            orjson.dumps(
-                comparison, option=orjson.OPT_INDENT_2 | orjson.OPT_SORT_KEYS
-            ).decode()
-        )
+        print(to_json(comparison, indent=2).decode())
     else:
         print_text(report, top)
         print()

@@ -4,7 +4,7 @@
 # dependencies = [
 #     "markdown-it-py>=4.2.0",
 #     "mdit-py-plugins>=0.6.1",
-#     "orjson>=3.12.0",
+#     "pydantic-core>=2.50.5",
 #     "textstat>=0.7.13",
 #     "typer>=0.26.7",
 # ]
@@ -26,7 +26,7 @@ from markdown_it import MarkdownIt
 from markdown_it.token import Token
 from mdit_py_plugins.footnote import footnote_plugin
 from mdit_py_plugins.tasklists import tasklists_plugin
-import orjson
+from pydantic_core import to_json
 import textstat
 import typer
 
@@ -748,7 +748,7 @@ def main(
     """
     report = build_report(_read_input(path))
     if json_output:
-        typer.echo(orjson.dumps(asdict(report), option=orjson.OPT_INDENT_2).decode())
+        typer.echo(to_json(asdict(report), indent=2).decode())
     else:
         typer.echo(_format_report(report))
     if strict and report.warnings:

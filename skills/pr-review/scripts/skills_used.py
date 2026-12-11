@@ -2,8 +2,8 @@
 # /// script
 # requires-python = ">=3.15"
 # dependencies = [
-#     "orjson>=3.12.0",
 #     "py-yaml12>=0.2.0",
+#     "pydantic-core>=2.50.5",
 #     "typer>=0.26.7",
 # ]
 #
@@ -49,7 +49,7 @@ import sys
 from typing import Annotated, Any, Final
 from urllib.parse import urlsplit
 
-import orjson
+from pydantic_core import from_json
 import typer
 import yaml12
 
@@ -163,9 +163,10 @@ def _frontmatter_repo(directory: str) -> str | None:
 
 
 def _hook_stamps(attachment: Mapping[str, Any]) -> Iterator[re.Match[str]]:
+    stdout = str(attachment.get("stdout") or "")
     try:
-        output = orjson.loads(str(attachment.get("stdout") or ""))
-    except orjson.JSONDecodeError:
+        output = from_json(stdout)
+    except ValueError:
         return iter(())
     hook = output.get("hookSpecificOutput") if isinstance(output, dict) else None
     context = hook.get("additionalContext") if isinstance(hook, dict) else None
@@ -236,8 +237,8 @@ def _codex_output_texts(payload: Mapping[str, Any]) -> Iterator[str]:
         if not line.lstrip().startswith("{"):
             continue
         try:
-            chunk = orjson.loads(line)
-        except orjson.JSONDecodeError:
+            chunk = from_json(line)
+        except ValueError:
             continue
         if isinstance(chunk, dict) and isinstance(chunk.get("output"), str):
             yield chunk["output"]
@@ -310,8 +311,8 @@ def _harness_from_environment() -> Harness:
 def _content_blocks(lines: Iterable[bytes]) -> Iterator[Mapping[str, Any]]:
     for line in lines:
         try:
-            row = orjson.loads(line)
-        except orjson.JSONDecodeError:
+            row = from_json(line)
+        except ValueError:
             continue
         message = row.get("message") if isinstance(row, dict) else None
         content = message.get("content") if isinstance(message, dict) else None
@@ -399,8 +400,8 @@ def _rows(path: Path) -> Iterator[dict[str, Any]]:
     with path.open("rb") as lines:
         for line in lines:
             try:
-                row = orjson.loads(line)
-            except orjson.JSONDecodeError:
+                row = from_json(line)
+            except ValueError:
                 continue
             if isinstance(row, dict):
                 yield row

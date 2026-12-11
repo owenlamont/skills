@@ -2,8 +2,8 @@
 # /// script
 # requires-python = ">=3.15"
 # dependencies = [
-#     "orjson>=3.12.0",
 #     "py-yaml12>=0.2.0",
+#     "pydantic-core>=2.50.5",
 #     "pytest>=9.0.0",
 #     "typer>=0.26.7",
 # ]
@@ -12,7 +12,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Final
 
-import orjson
+from pydantic_core import to_json
 import pytest
 from skills_used import (
     find_transcript,
@@ -58,7 +58,7 @@ def transcript(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[...,
     def write(relative: str, *rows: Row) -> Path:
         path = projects / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(b"".join(orjson.dumps(row) + b"\n" for row in rows))
+        path.write_bytes(b"".join(to_json(row) + b"\n" for row in rows))
         return path
 
     return write
