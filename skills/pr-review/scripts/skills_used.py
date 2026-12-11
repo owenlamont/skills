@@ -168,8 +168,9 @@ def _frontmatter_repo(directory: str) -> str | None:
 
 
 def _hook_stamps(attachment: Mapping[str, Any]) -> Iterator[re.Match[str]]:
+    stdout = str(attachment.get("stdout") or "")
     try:
-        output = _loads(str(attachment.get("stdout") or ""))
+        output = _loads(stdout)
     except ValueError:
         return iter(())
     hook = output.get("hookSpecificOutput") if isinstance(output, dict) else None

@@ -369,7 +369,7 @@ def print_diff_text(diff_report: dict[str, Any], git_ref: str, top_n: int) -> No
         )
 
 
-def _sorted_keys(value: object) -> object:
+def _sorted_keys(value: Any) -> Any:
     if isinstance(value, dict):
         return {key: _sorted_keys(value[key]) for key in sorted(value)}
     if isinstance(value, list):
@@ -377,7 +377,7 @@ def _sorted_keys(value: object) -> object:
     return value
 
 
-def _to_sorted_json(value: object) -> str:
+def _to_sorted_json(value: Any) -> str:
     """Indented JSON with every dict's keys sorted; `to_json` has no such option."""
     plain = to_jsonable_python(value, inf_nan_mode="null")
     return to_json(_sorted_keys(plain), indent=2, inf_nan_mode="null").decode()

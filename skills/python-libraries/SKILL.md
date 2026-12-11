@@ -123,7 +123,7 @@ less to maintain and less to get wrong than reinventing a solved problem.
   inside them:
 
   ```python
-  def _sorted_keys(value: object) -> object:
+  def _sorted_keys(value: Any) -> Any:
       if isinstance(value, dict):
           return {key: _sorted_keys(value[key]) for key in sorted(value)}
       if isinstance(value, list):
