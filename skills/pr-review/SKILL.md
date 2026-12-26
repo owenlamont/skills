@@ -332,9 +332,7 @@ whatever checkout you launched from, which in peer review is the one you were to
 to touch.
 
 Add `-C <dir>` when the revision under review sits in a worktree, so Codex reads that tree
-rather than the checkout you invoked it from. `codex review` is the alternative entry
-point, taking `--base <branch>` or `--uncommitted` for scope; neither flag combines with
-a custom prompt positional, so use one or the other.
+rather than the checkout you invoked it from.
 
 **Claude reviews when Codex wrote the change.** Run it from the tree under review with the
 same prompt rules, redirection and after-checks:
