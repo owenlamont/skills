@@ -189,7 +189,7 @@ on it — run them in the tree where mutation is expected, per the rule above:
 Where the repo has CI, that is the authoritative gate and the local run only its fast
 proxy: a matrix across operating systems and interpreter versions fails on things one
 local run cannot reproduce, so a green local gate does not stand in for it. Read the
-real result on a PR with `gh pr checks <n> --json name,bucket`, then
+real result on a PR with `gh pr checks <n> --json name,bucket,link`, then
 `gh run view --log-failed <run-id>` on a `fail`, rather than assuming red means flaky.
 **Read the buckets, not the exit code**: `gh pr checks` exits 0 on a cancelled check,
 with or without `--watch`. A CI failure is a finding whichever way the local gate went,
@@ -291,25 +291,25 @@ Run every pass, and keep iterating until nothing is left outstanding:
    where the domain skills identified in *Inventory, then load the specialists* above get
    applied to the code — there is no separate specialist pass — and because the
    adversarial round is worth more against a revision whose obvious problems are fixed.
-2. **Adversarial review** — the vendor that did not write the change reviews the same
-   revision, per *Running the Codex round* below, which also covers a Claude reviewer
-   and the same-vendor fallback. Run **more than one round**: re-review after each batch
-   of fixes and keep going until no comment remains that is worth addressing. A comment
-   is closed either by fixing it or by a recorded decision that it is not worth acting
-   on — never by silence.
+2. **Adversarial review** — the vendor that did not write the change (if neither did,
+   the one not running this review) reviews the same revision, per *Running the Codex
+   round* below, which also covers a Claude reviewer and the same-vendor fallback. Run
+   **more than one round**: re-review after each batch of fixes and keep going until no
+   comment remains that is worth addressing. A comment is closed either by fixing it or
+   by a recorded decision that it is not worth acting on — never by silence.
 3. **`docs` pass** — review the change's own human-facing surface: PR
    description, commit messages, inline comments, and how review threads were resolved.
 
-Passes 1 and 2 are not interchangeable: the adversarial reviewer did not write the
-code and does not share your blind spots. Don't collapse them by treating your own second
-look as the adversarial pass.
+Passes 1 and 2 are not interchangeable: the adversarial reviewer does not share the
+author's blind spots. Don't collapse them by treating your own second look as the
+adversarial pass.
 
 ## Running the Codex round
 
 Drive the `codex` CLI yourself with Bash, redirecting to a file rather than piping:
 
 ```sh
-codex exec --dangerously-bypass-approvals-and-sandbox -c web_search=live \
+codex exec --dangerously-bypass-approvals-and-sandbox --web-search live \
   --skip-git-repo-check --json \
   "<review prompt>" < /dev/null > "$OUT/review.jsonl" 2> "$OUT/review.err"
 ```
@@ -350,9 +350,9 @@ commands are the `tool_use` blocks in the `assistant` rows.
 
 **Check the reviewer's CLI is on `PATH` and its quota window is open before spending a
 round.** Where either fails, fall back to a fresh session of the vendor that wrote the
-change, and report that round as same-vendor, never as the independent pass: it shares the
-author's blind spots. With neither available, report the PR as self-reviewed with the
-adversarial pass not run. No round is a merge gate.
+change, and report that round as same-vendor, never as the independent pass: it shares
+the author's blind spots. With neither available, report the PR as self-reviewed with
+the adversarial pass not run. A missing round is not a merge gate.
 
 **A round is not free, so spend one only on what a round can see.** Two measured rounds
 over mid-sized PRs cost 3% and 7% of a Codex weekly window — read the window before and
@@ -500,10 +500,9 @@ adjudicating it costs a round. Queue the fixes, let the round finish, then apply
 which is what *Review passes, iterated until stable* already asks for, and the reason it
 batches fixes between rounds rather than during one.
 
-**Web search is on by default for `codex exec`**, and the interactive `--search` has no
-`exec` equivalent. `-c web_search=live` above states it explicitly, so a machine whose
-`config.toml` sets `web_search = "disabled"` doesn't silently review without it; the
-other values are `indexed`, `cached` and `disabled`.
+**Web search is on by default for `codex exec`.** `--web-search live` above states it
+explicitly, so a machine whose `config.toml` sets `web_search = "disabled"` doesn't
+silently review without it; the other values are `indexed`, `cached` and `disabled`.
 
 When a run does hang, its own transcript localises the failure. Codex writes
 `~/.codex/sessions/<year>/<month>/<day>/rollout-*.jsonl` at session start and appends as
