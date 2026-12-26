@@ -455,7 +455,7 @@ def _measure(text: str) -> TextMeasure:
     flesch: float | None = None
     if word_count:
         # textstat binds its functions dynamically, so ty cannot resolve them.
-        ease = textstat.flesch_reading_ease(text)  # ty: ignore[unresolved-attribute]
+        ease = textstat.flesch_reading_ease(text)  # ty: ignore[missing-attribute]
         flesch = round(ease, 1)
     return TextMeasure(
         word_count=word_count,
