@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # /// script
-# requires-python = ">=3.14,<3.15"
+# requires-python = ">=3.15"
 # dependencies = [
 #     "datasketch>=1.6.5",
 #     "packaging>=26.0",
 #     "pydantic-core>=2.50.5",
 #     "rapidfuzz>=3.14.1",
-#     "tree-sitter>=0.26.0",
+#     "tree-sitter>=0.27.0",
 #     "tree-sitter-javascript>=0.25.0",
 #     "tree-sitter-python>=0.25.0",
 #     "tree-sitter-rust>=0.24.2",
@@ -606,8 +606,7 @@ def _normalise_tree(
         if not holes and _append_leaf(current, source, language, tokens):
             return
         tokens.append(f"LIT:{current.type}" if holes else current.type)
-        if _counts_as_behaviour(current, language, active, in_type):
-            behavioural += 1
+        behavioural += _counts_as_behaviour(current, language, active, in_type)
         for child in holes or current.children:
             if child != docstring:
                 visit(child, in_type or _type_child(current, child, language))

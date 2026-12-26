@@ -6,4 +6,11 @@ redundant-cast = "error"
 unused-ignore-comment = "error"
 
 [environment]
-python-version = "3.14"
+python-version = "3.15"
+# Standalone scripts import siblings from their own directory at runtime.
+extra-paths = [
+    "skills/docs/scripts",
+    "skills/dry/scripts",
+    "skills/pr-review/scripts",
+    "tests",
+]

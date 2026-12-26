@@ -1,13 +1,13 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.14,<3.15"
+# requires-python = ">=3.15"
 # dependencies = [
 #     "datasketch>=1.6.5",
 #     "packaging>=26.0",
 #     "pydantic-core>=2.50.5",
 #     "pytest>=9.0.0",
 #     "rapidfuzz>=3.14.1",
-#     "tree-sitter>=0.26.0",
+#     "tree-sitter>=0.27.0",
 #     "tree-sitter-javascript>=0.25.0",
 #     "tree-sitter-python>=0.25.0",
 #     "tree-sitter-rust>=0.24.2",

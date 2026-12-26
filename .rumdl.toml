@@ -26,3 +26,7 @@ style = "---"
 
 [MD046]
 style = "fenced"
+
+# A list item holding a code block may be loose while its neighbours stay tight.
+[MD076]
+allow-loose-continuation = true

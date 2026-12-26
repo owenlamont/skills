@@ -16,18 +16,13 @@ dependencies = [
     "pytest>=9.0.0",
     "rapidfuzz>=3.14.1",
     "textstat>=0.7.13",
-    "tree-sitter>=0.26.0",
+    "tree-sitter>=0.27.0",
     "tree-sitter-javascript>=0.25.0",
     "tree-sitter-python>=0.25.0",
     "tree-sitter-rust>=0.24.2",
     "tree-sitter-typescript>=0.23.2",
     "typer>=0.26.7",
 ]
-
-[tool.script-floors]
-# tree-sitter 0.26.1 ships no cp315 wheel; its next release builds one.
-held-back = ">=3.14,<3.15"
-stragglers = ["tree-sitter"]
 
 [tool.uv]
 package = false
