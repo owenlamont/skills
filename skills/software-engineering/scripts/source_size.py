@@ -262,6 +262,20 @@ def build_diff_report(
     }
 
 
+def warn_unmatched(extensions: list[str], *reports: dict[str, Any]) -> None:
+    """Name on stderr each root that has no matching file in any of the reports."""
+    measured = {
+        root["root"] for report in reports for root in report["roots"] if root["files"]
+    }
+    for root in reports[0]["roots"]:
+        if root["root"] not in measured:
+            print(
+                f"{root['root']}: no tracked files match {', '.join(extensions)}; "
+                "choose others with --ext",
+                file=sys.stderr,
+            )
+
+
 def find_repo(start_dir: Path) -> Repo:
     """Resolve the Git repository for the current working tree.
 
@@ -408,7 +422,8 @@ def main(
     """
     current_dir = Path.cwd().resolve()
     selected_roots = resolve_roots(roots)
-    extensions = normalize_extensions(ext or ["py"])
+    selected_extensions = ext or ["py"]
+    extensions = normalize_extensions(selected_extensions)
     report = build_report(
         collect_metrics_by_root(
             current_dir,
@@ -419,6 +434,7 @@ def main(
     )
 
     if compare_to is None:
+        warn_unmatched(selected_extensions, report)
         if as_json:
             print(to_json(report, indent=2).decode())
         else:
@@ -444,6 +460,7 @@ def main(
             )
         )
 
+    warn_unmatched(selected_extensions, report, baseline_report)
     diff_report = build_diff_report(report, baseline_report)
     comparison = {
         "baseline_ref": compare_to,
