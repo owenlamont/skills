@@ -260,8 +260,8 @@ checked-and-clean, and no absence leaves a trace of its own — the catalog list
 The three causes report differently, so say which:
 
 - **Not installed** — "`python-pandas` not installed — Pandas conformance unchecked",
-  plus `gh skill install owenlamont/skills skills/<name> --agent claude-code --scope
-  user` for skills in the public catalogue. Don't install skills during a review.
+  plus `gh skill install owenlamont/skills skills/<name> --agent <agent> --scope user`
+  for skills in the public catalogue. Don't install skills during a review.
 - **Installed but not loaded** — the skill is on the machine and you spotted its trigger
   in the diff, then moved on without loading it. Say the axis went unreviewed; noticing
   a trigger is not applying the standard, so don't dress the inventory up as coverage.
@@ -286,8 +286,8 @@ The three causes report differently, so say which:
 **The session that starts the review is the primary, and it launches the secondary.**
 Either harness can be the primary. Prefer the other vendor's as the secondary; where its
 CLI is missing or its quota is spent, launch a fresh session of the primary's own vendor
-and report that round as same-vendor. A session launched to review is the secondary, and
-starts no round of its own.
+and report that round as same-vendor. A session the primary launches for the round is
+the secondary, and starts no round of its own.
 
 Run every pass, and keep iterating until nothing is left outstanding:
 
@@ -562,7 +562,7 @@ own, below.
   to stderr only — `grep 'tools::router: error=' "$OUT/review.err"` — with no
   `command_execution` row, exit 0, and a `turn.completed`, so a round that reports
   "verified by running" may never have run the probe. Read `.err` for anything other
-  than the one healthy line, which is exactly `Reading additional input from stdin...`.
+  than the one healthy line, which starts `Reading additional input from stdin`.
 - **Do not declare a run truncated on a deadline.** A capture without a terminal event
   was, every time it was checked afterwards, still being written; the cost of calling it
   dead was re-running a finished review. Watch the PID and the file's growth, budget
@@ -573,9 +573,14 @@ own, below.
   the previous fix before repairing it again. Stop when a round re-raises something
   already declined with a reason.
 - **Resume only to verify a fix, never to redo the review**. For Codex:
-  `codex exec resume <thread_id> --dangerously-bypass-approvals-and-sandbox "<follow-up>"`.
-  `resume` accepts this flag but neither `--sandbox` nor `-C`, and it filters threads by
-  the cwd they started in. Don't chain the `cd` into a backgrounded compound.
+
+  ```sh
+  codex exec resume <thread_id> --dangerously-bypass-approvals-and-sandbox \
+    "<follow-up>" < /dev/null
+  ```
+
+  `resume` rejects `--sandbox` and `-C`, and filters threads by the cwd they started in.
+  Don't chain the `cd` into a backgrounded compound.
 
 ## Review the code, not the diff
 
