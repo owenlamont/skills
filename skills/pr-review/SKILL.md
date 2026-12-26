@@ -188,12 +188,14 @@ on it — run them in the tree where mutation is expected, per the rule above:
 
 Where the repo has CI, that is the authoritative gate and the local run only its fast
 proxy: a matrix across operating systems and interpreter versions fails on things one
-local run cannot reproduce, so a green local gate does not stand in for it. Read the real
-result on a PR — `gh pr checks <n>`, then `gh run view --log-failed <run-id>` on a failure
-— rather than assuming red means flaky. A CI failure is a finding whichever way the local
-gate went, and in peer review it is one for the report rather than for the PR:
-*Nothing the machine already blocks goes up on the PR at all* says why. With no CI
-configured, the local gate is the whole gate.
+local run cannot reproduce, so a green local gate does not stand in for it. Read the
+real result on a PR with `gh pr checks <n> --json name,bucket`, then
+`gh run view --log-failed <run-id>` on a `fail`, rather than assuming red means flaky.
+**Read the buckets, not the exit code**: `gh pr checks` exits 0 on a cancelled check,
+with or without `--watch`. A CI failure is a finding whichever way the local gate went,
+and in peer review it is one for the report rather than for the PR: *Nothing the machine
+already blocks goes up on the PR at all* says why. With no CI configured, the local gate
+is the whole gate.
 
 ## Inventory, then load the specialists
 
@@ -289,25 +291,26 @@ Run every pass, and keep iterating until nothing is left outstanding:
    where the domain skills identified in *Inventory, then load the specialists* above get
    applied to the code — there is no separate specialist pass — and because the
    adversarial round is worth more against a revision whose obvious problems are fixed.
-2. **Codex adversarial review**, where a `codex` CLI is available — run Codex against
-   the same revision as an adversarial reviewer, per *Running the Codex round* below.
-   Run **more than one round**: re-review
-   after each batch of fixes and keep going until no comment remains that is worth
-   addressing. A comment is closed either by fixing it or by a recorded decision that it
-   is not worth acting on — never by silence.
+2. **Adversarial review** — the vendor that did not write the change reviews the same
+   revision, per *Running the Codex round* below, which also covers a Claude reviewer
+   and the same-vendor fallback. Run **more than one round**: re-review after each batch
+   of fixes and keep going until no comment remains that is worth addressing. A comment
+   is closed either by fixing it or by a recorded decision that it is not worth acting
+   on — never by silence.
 3. **`docs` pass** — review the change's own human-facing surface: PR
    description, commit messages, inline comments, and how review threads were resolved.
 
-Passes 1 and 2 are not interchangeable: the point of the Codex round is that it did not
-write the code and does not share your blind spots. Don't collapse them by treating your
-own second look as the adversarial pass.
+Passes 1 and 2 are not interchangeable: the adversarial reviewer did not write the
+code and does not share your blind spots. Don't collapse them by treating your own second
+look as the adversarial pass.
 
 ## Running the Codex round
 
 Drive the `codex` CLI yourself with Bash, redirecting to a file rather than piping:
 
 ```sh
-codex exec --sandbox danger-full-access -c web_search=live --skip-git-repo-check --json \
+codex exec --dangerously-bypass-approvals-and-sandbox -c web_search=live \
+  --skip-git-repo-check --json \
   "<review prompt>" < /dev/null > "$OUT/review.jsonl" 2> "$OUT/review.err"
 ```
 
@@ -333,19 +336,23 @@ rather than the checkout you invoked it from. `codex review` is the alternative 
 point, taking `--base <branch>` or `--uncommitted` for scope; neither flag combines with
 a custom prompt positional, so use one or the other.
 
-**Two things gate a round, and `command -v codex` settles only the first.** It says
-whether the CLI is on `PATH`. Whether an installed CLI can actually serve one is the
-Codex weekly window, and an exhausted window leaves you with no round just as surely as
-no CLI — read it too before you spend a round finding out.
-That is an availability check, separate from the cost check below.
+**Claude reviews when Codex wrote the change.** Run it from the tree under review with the
+same prompt rules, redirection and after-checks:
 
-**With no round available, report the PR as self-reviewed with the adversarial pass not
-run, and carry on — it is not a merge gate.** Don't substitute a Claude model for it.
-What makes pass 2 worth running is that it did not write the code and does not share
-your blind spots, so a second Claude pass is pass 1 under another name — and presenting
-it as the adversarial round is worse than reporting no round at all, because it retires
-the pass without performing it. Name which half is missing and let the human choose
-whether to wait for the window.
+```sh
+claude -p "$(cat "$OUT/prompt.txt")" --output-format stream-json --verbose \
+  --tools "Bash,Read,Grep,Glob" --dangerously-skip-permissions --strict-mcp-config \
+  < /dev/null > "$OUT/review.jsonl" 2> "$OUT/review.err"
+```
+
+A finished capture ends in a `result` row whose `result` field is the verdict, and its
+commands are the `tool_use` blocks in the `assistant` rows.
+
+**Check the reviewer's CLI is on `PATH` and its quota window is open before spending a
+round.** Where either fails, fall back to a fresh session of the vendor that wrote the
+change, and report that round as same-vendor, never as the independent pass: it shares the
+author's blind spots. With neither available, report the PR as self-reviewed with the
+adversarial pass not run. No round is a merge gate.
 
 **A round is not free, so spend one only on what a round can see.** Two measured rounds
 over mid-sized PRs cost 3% and 7% of a Codex weekly window — read the window before and
@@ -360,40 +367,38 @@ on all of them closes the round on evidence already gathered.
 without ever reporting is the benign failure. The one that costs you is a subagent that
 returns a long, substantive, plausible review it wrote *itself*: audited delegated
 rounds were served end to end by a Claude model, several on days with no Codex session
-at all. A verdict is therefore not evidence that a round happened — a real one leaves a
-new rollout under `~/.codex/sessions/<year>/<month>/<day>/`, and the subagent transcript
-at `~/.claude/projects/<slug>/<session>/subagents/agent-*.jsonl` records the `model`
-that actually served it. If you do delegate and it hasn't reported by the time you need
-it, run the CLI instead — and treat a late report as reviewing a stale tree until you
-re-check its claims against the current one.
+at all. A verdict is therefore not evidence that a round happened — a real Codex one
+leaves a new rollout under `~/.codex/sessions/<year>/<month>/<day>/`, and the subagent
+transcript at `~/.claude/projects/<slug>/<session>/subagents/agent-*.jsonl` records the
+`model` that actually served it. If you do delegate and it hasn't reported by the time
+you need it, run the CLI instead — and treat a late report as reviewing a stale tree
+until you re-check its claims against the current one.
 
 The prompt carries what Codex cannot work out for itself: which revision to diff, the
 review angles that matter here, and the fixes applied since the previous round so it
-doesn't re-raise them. End it by licensing a clean result — *report only defects worth
-blocking merge; do not manufacture findings, and if the diff is clean say so plainly and
-stop.* Without that, a reviewer asked for findings supplies some, and each invented one
-costs a round to adjudicate.
+doesn't re-raise them. Require each measured claim to state what share of the output it
+covered, and report a sampled result as sampled, never as a pass. End the prompt by
+licensing a clean result — *report only defects worth blocking merge; do not manufacture
+findings, and if the diff is clean say so plainly and stop.* Without that, a reviewer
+asked for findings supplies some, and each invented one costs a round to adjudicate.
 
-**State the read-only expectation in the prompt, because nothing else does now.** Under
-`danger-full-access` Codex is a reviewer that *can* edit, and a model asked to find
+**State the read-only expectation in the prompt, because nothing else does now.** With the
+sandbox bypassed, Codex is a reviewer that *can* edit, and a model asked to find
 defects will readily fix one — leaving you unable to tell its finding from its repair, and
 the round's diff no longer the revision you pinned. Say it outright: *review only; do not
 edit, stage, commit, or revert anything. Running the suite and other read-only commands
 is expected; report what you find rather than fixing it.* Naming the suite as permitted
-matters, since a flat "change nothing" reads as forbidding the test run this sandbox
-setting exists to allow.
+matters, since a flat "change nothing" reads as forbidding the test run this flag exists
+to allow.
 
-**`--sandbox danger-full-access` is deliberate, and it removes a guarantee** — take the
-two consequences seriously. Codex can now run the suite itself rather than reporting it
-blocked, which is most of the point: under `read-only` anything needing a writable tempdir
-(pytest among them) failed as a sandbox error that reads exactly like a failing suite. But
-full access is not confined to the tree under review. `-C` sets where Codex *looks*; it
-does not bound where Codex can *write*. In peer review the rule that the user's checkout
-stays untouched was previously enforced by the sandbox and is now carried by the prompt
-plus the after-check below — name the tree Codex should *work in* and verify afterwards
-rather than assuming. No tree is writable: the prompt above forbids editing anywhere, so
-there is no permitted-to-modify tree to name, and offering one would license exactly the
-writes that prompt exists to prevent.
+**`--dangerously-bypass-approvals-and-sandbox` is deliberate, and it removes a
+guarantee.** Codex can run the suite itself: under `read-only` anything needing a writable
+tempdir (pytest among them) fails as a sandbox error that reads exactly like a failing
+suite, and `--sandbox danger-full-access` alone leaves the approval policy as configured
+while `exec` rejects every approval request. But full access is not confined to the tree
+under review. `-C` sets where Codex *looks*, not where it can *write*, so only the prompt
+and the after-check below keep the user's checkout untouched. Name no tree as writable:
+that would license the writes the prompt forbids.
 
 **Get the tree green, then fingerprint it, before you invoke.** Codex will very likely
 run the repo's own gate, and an autofixing gate rewrites files as it runs — so the round
@@ -495,12 +500,10 @@ adjudicating it costs a round. Queue the fixes, let the round finish, then apply
 which is what *Review passes, iterated until stable* already asks for, and the reason it
 batches fixes between rounds rather than during one.
 
-**Web search needs no flag** — it is on by default for `codex exec`. The old
-`--enable web_search_request` doesn't fail the run; it reports itself deprecated *because*
-search is already on, and the round proceeds and searches anyway. The interactive
-`--search` has no `exec` equivalent. `-c web_search=live` above is the current control
-stated explicitly, so a machine whose `config.toml` sets `web_search = "disabled"` doesn't
-silently review without it; the other values are `indexed`, `cached` and `disabled`.
+**Web search is on by default for `codex exec`**, and the interactive `--search` has no
+`exec` equivalent. `-c web_search=live` above states it explicitly, so a machine whose
+`config.toml` sets `web_search = "disabled"` doesn't silently review without it; the
+other values are `indexed`, `cached` and `disabled`.
 
 When a run does hang, its own transcript localises the failure. Codex writes
 `~/.codex/sessions/<year>/<month>/<day>/rollout-*.jsonl` at session start and appends as
@@ -548,6 +551,8 @@ either its word or your own. Its findings clear the same bar as your own, below.
   answer. Read the narration too: it names the angles it was about to test, and an
   aborted round can still carry a finished finding in a `command_execution` row's
   `aggregated_output`.
+- **Accept a clean verdict only once the command rows show the round read the diff.** A
+  round can read nothing but guidance files and still report clean.
 - **A rejected tool call leaves no trace in the JSONL.** The router's refusal goes to
   stderr only — `grep 'tools::router: error=' "$OUT/review.err"` — with no
   `command_execution` row, exit 0, and a `turn.completed`, so a round that reports
@@ -563,9 +568,9 @@ either its word or your own. Its findings clear the same bar as your own, below.
   the previous fix before repairing it again. Stop when a round re-raises something
   already declined with a reason.
 - **Resume only to verify a fix, never to redo the review**:
-  `codex exec --sandbox danger-full-access resume <thread_id> "<follow-up>"` — the
-  sandbox flag goes *before* `resume`, which accepts neither it nor `-C`, and it filters
-  threads by the cwd they started in. Don't chain the `cd` into a backgrounded compound.
+  `codex exec resume <thread_id> --dangerously-bypass-approvals-and-sandbox "<follow-up>"`.
+  `resume` accepts this flag but neither `--sandbox` nor `-C`, and it filters threads by
+  the cwd they started in. Don't chain the `cd` into a backgrounded compound.
 
 ## Review the code, not the diff
 
