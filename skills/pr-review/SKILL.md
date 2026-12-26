@@ -580,6 +580,14 @@ own, below.
   ```
 
   `resume` rejects `--sandbox` and `-C`, and filters threads by the cwd they started in.
+  For Claude, from the same directory, repeating every flag:
+
+  ```sh
+  claude -p --resume <session_id> --output-format stream-json --verbose \
+    --tools "Bash,Read,Grep,Glob" --dangerously-skip-permissions --strict-mcp-config \
+    "<follow-up>" < /dev/null
+  ```
+
   Don't chain the `cd` into a backgrounded compound.
 
 ## Review the code, not the diff
