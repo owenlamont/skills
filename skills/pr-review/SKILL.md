@@ -349,10 +349,10 @@ A finished capture ends in a `result` row whose `result` field is the verdict, a
 commands are the `tool_use` blocks in the `assistant` rows.
 
 **Check the reviewer's CLI is on `PATH` and its quota window is open before spending a
-round.** Where either fails, fall back to a fresh session of the vendor that wrote the
-change, and report that round as same-vendor, never as the independent pass: it shares
-the author's blind spots. With neither available, report the PR as self-reviewed with
-the adversarial pass not run. A missing round is not a merge gate.
+round.** Where either fails, fall back to a fresh session of the other vendor, and report
+that round as same-vendor, never as the independent pass. With neither available, report
+the PR as self-reviewed with the adversarial pass not run. A missing round is not a merge
+gate.
 
 **A round is not free, so spend one only on what a round can see.** Two measured rounds
 over mid-sized PRs cost 3% and 7% of a Codex weekly window — read the window before and
